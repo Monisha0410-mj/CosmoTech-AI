@@ -1,0 +1,24 @@
+# Web Framework & Server
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# Database
+pymongo==4.10.1
+dnspython==2.7.0
+certifi==2024.12.14
+
+# Environment Variables
+python-dotenv==1.0.1
+
+# Machine Learning & Data Processing
+numpy==2.2.1
+pandas==2.2.3
+scikit-learn==1.6.1
+
+# AI / HTTP Client
+httpx==0.28.1
+
+# Testing
+pytest==8.3.4

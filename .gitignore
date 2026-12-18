@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+*.env
+!.env.example
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ML / Data artifacts (optional large files)
+*.pkl
+*.joblib
+ml/models/*.bin
+
+# Node / Frontend (for Phase 6)
+node_modules/
+dist/
+build/
+.next/
