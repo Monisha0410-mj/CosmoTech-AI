@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './services/api';
 import AdvisorWidget from './components/AdvisorWidget';
+import FloatingDoodles from './components/FloatingDoodles';
 
 const PAGES = [
   'Home',
@@ -156,12 +157,13 @@ export default function App() {
         {page === 'Home' && (
           <div>
             <section className="hero-editorial">
-              <div>
+              <FloatingDoodles />
+              <div style={{ position: 'relative', zIndex: 1 }}>
                 <span className="hero-eyebrow">Ayurvedic Beauty Intelligence</span>
-                <h1>Botanical Wisdom, Guided by Transparent AI</h1>
+                <h1>Your Beauty, Naturally Intelligent.</h1>
                 <p>
-                  Discover verified Ayurvedic cosmetics, explore traditional ingredients, compare prices
-                  across retailers, and receive personalised recommendations tailored to your skin profile.
+                  Discover the world of Ayurvedic beauty with personalised skincare recommendations,
+                  ingredient intelligence and your own AI beauty advisor.
                 </p>
                 <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <button className="btn" onClick={() => setPage('Explore')}>
@@ -173,15 +175,13 @@ export default function App() {
                 </div>
               </div>
               <div className="hero-visual">
-                <div style={{ fontSize: '0.8rem', letterSpacing: '1.5px', color: '#C7A568', marginBottom: '0.5rem' }}>
-                  DISCOVER • UNDERSTAND • COMPARE • PERSONALISE
+                <img
+                  src="https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&w=700&q=80"
+                  alt="Ayurvedic botanical skincare"
+                />
+                <div style={{ marginTop: '0.75rem', fontWeight: 600, color: '#70466F', fontSize: '0.9rem' }}>
+                  30+ Formulations • 22 Traditional Botanicals • Voice AI Advisor
                 </div>
-                <h2 style={{ color: '#FFFFFF', fontSize: '1.6rem', marginBottom: '0.6rem' }}>
-                  30+ Curated Formulations
-                </h2>
-                <p style={{ color: '#DCE5DF', fontSize: '0.9rem' }}>
-                  22 Traditional Ingredients • TF-IDF + Cosine Similarity • Grounded AI Beauty Advisor
-                </p>
               </div>
             </section>
 
