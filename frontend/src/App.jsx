@@ -1,32 +1,48 @@
 import { useEffect, useState } from 'react';
 import { api } from './services/api';
 import AdvisorWidget from './components/AdvisorWidget';
-import FloatingDoodles from './components/FloatingDoodles';
 
-const PAGES = [
-  'Home',
-  'Explore',
-  'Ingredients',
-  'Recommendations',
-  'AI Advisor',
-  'Compare',
-  'Profile',
-  'Dashboard',
-  'Admin',
+const BANNERS = [
+  {
+    title: 'Your Ayurvedic Beauty Journey Starts Here',
+    subtitle: 'Discover personalised skincare powered by traditional ingredient intelligence and transparent AI.',
+    cta: 'Shop All Products',
+    target: 'Explore',
+    bg: 'linear-gradient(135deg, #FCE4EC 0%, #FFF8F7 55%, #E9E0F8 100%)',
+    img: 'https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    title: "Nature's Finest. Your Perfect Match.",
+    subtitle: 'Explore Ayurvedic skincare formulations curated around your skin preferences and budget.',
+    cta: 'Get ML Recommendations',
+    target: 'Recommendations',
+    bg: 'linear-gradient(135deg, #FFE4D6 0%, #FFFFFF 55%, #FCE4EC 100%)',
+    img: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    title: 'Meet Your AI Beauty Advisor',
+    subtitle: 'Ask by text or voice for ingredient insights, budget moisturisers, and side-by-side comparisons.',
+    cta: 'Chat with AI Advisor',
+    target: 'AI Advisor',
+    bg: 'linear-gradient(135deg, #E9E0F8 0%, #FFF8F7 55%, #FFE4D6 100%)',
+    img: 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=800&q=80',
+  },
 ];
 
-const CATEGORIES = [
-  { label: 'Face Wash', value: 'face wash' },
-  { label: 'Face Oils', value: 'face oil' },
-  { label: 'Moisturisers', value: 'moisturiser' },
-  { label: 'Face Masks', value: 'face mask' },
-  { label: 'Toners', value: 'toner' },
-  { label: 'Hair Oils', value: 'hair oil' },
-  { label: 'Lip Care', value: 'lip balm' },
+const CATEGORY_TILES = [
+  { label: 'Face Wash', value: 'face wash', img: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Face Oils', value: 'face oil', img: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Moisturisers', value: 'moisturiser', img: 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Face Masks', value: 'face mask', img: 'https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Toners', value: 'toner', img: 'https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Hair Oils', value: 'hair oil', img: 'https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Lip Care', value: 'lip balm', img: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Body Care', value: 'soap', img: 'https://images.unsplash.com/photo-1600857062241-98e5dba7f214?auto=format&fit=crop&w=300&q=80' },
 ];
 
 export default function App() {
   const [page, setPage] = useState('Home');
+  const [slide, setSlide] = useState(0);
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [wishlist, setWishlist] = useState(['prod_001']);
@@ -34,7 +50,8 @@ export default function App() {
   const [comparison, setComparison] = useState([]);
   const [ingredients, setIngredients] = useState([]);
   const [ingSearch, setIngSearch] = useState('');
-  const [filters, setFilters] = useState({ search: '', category: '', country: '', max_price: '' });
+  const [headerSearch, setHeaderSearch] = useState('');
+  const [filters, setFilters] = useState({ search: '', category: '', country: '', max_price: '', sort_by: 'rating' });
   const [recs, setRecs] = useState([]);
   const [floatingOpen, setFloatingOpen] = useState(false);
   const [profile, setProfile] = useState({
@@ -60,6 +77,10 @@ export default function App() {
   useEffect(() => {
     loadProducts();
   }, [filters]);
+
+  useEffect(() => {
+    api.getRecommendations({ user_id: 'usr_demo', top_k: 4 }).then((d) => setRecs(d.recommendations || [])).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (page === 'Ingredients') {
@@ -125,154 +146,224 @@ export default function App() {
     setSentimentResult(res);
   }
 
+  function renderProductCard(p) {
+    return (
+      <div key={p.product_id} className="card">
+        <div>
+          <div className="img-wrap">
+            <img
+              className="product-img"
+              src={p.image_url || 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=600&q=80'}
+              alt={p.name}
+              onError={(e) => {
+                e.currentTarget.src = 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=600&q=80';
+              }}
+            />
+            <button className="wish-btn" onClick={() => toggleWishlist(p.product_id)} title="Save to Wishlist">
+              {wishlist.includes(p.product_id) ? '♥' : '♡'}
+            </button>
+          </div>
+          <span className="badge pink">{p.verification_status}</span>
+          <span className="badge">{p.category}</span>
+          <div className="muted" style={{ fontSize: '0.78rem', fontWeight: 600 }}>{p.brand}</div>
+          <h3 style={{ fontSize: '0.98rem', margin: '0.2rem 0' }}>{p.name}</h3>
+          <p className="muted" style={{ fontSize: '0.8rem' }}>{p.description?.slice(0, 65)}...</p>
+        </div>
+        <div style={{ marginTop: '0.65rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <strong style={{ fontSize: '1rem' }}>{p.currency} {p.price}</strong>
+            <span className="muted" style={{ fontSize: '0.8rem' }}>★ {p.rating} ({p.review_count})</span>
+          </div>
+          <button className="btn" style={{ width: '100%' }} onClick={() => openProduct(p.product_id)}>
+            View Details
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const activeBanner = BANNERS[slide];
+
   return (
     <div>
-      <nav className="navbar">
-        <div className="brand" style={{ cursor: 'pointer' }} onClick={() => setPage('Home')}>
-          Cosmo<span>Tech</span>
+      <div className="announcement-bar">
+        Discover the beauty of Ayurveda | Personalised recommendations with CosmoTech AI
+      </div>
+
+      <header className="ecom-header">
+        <div className="header-top">
+          <div className="brand" onClick={() => setPage('Home')}>
+            Cosmo<span>Tech</span>
+          </div>
+          <form
+            className="header-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setFilters({ ...filters, search: headerSearch });
+              setPage('Explore');
+            }}
+          >
+            <input
+              placeholder="Search for Ayurvedic skincare, ingredients and brands..."
+              value={headerSearch}
+              onChange={(e) => setHeaderSearch(e.target.value)}
+            />
+            <button type="submit">Search</button>
+          </form>
+          <div className="header-actions">
+            <button className="icon-btn" onClick={() => setPage('Profile')}>Profile</button>
+            <button className="icon-btn" onClick={() => setPage('Dashboard')}>Wishlist ({wishlist.length})</button>
+            <button className="icon-btn" style={{ background: '#FCE4EC', color: '#B83E70' }} onClick={() => setPage('AI Advisor')}>
+              AI Advisor
+            </button>
+          </div>
         </div>
-        <div className="nav-links">
-          {PAGES.map((p) => (
+
+        <nav className="header-nav">
+          {[
+            ['Home', () => setPage('Home')],
+            ['Shop All', () => { setFilters({ ...filters, category: '', search: '' }); setPage('Explore'); }],
+            ['Face', () => { setFilters({ ...filters, category: 'face wash' }); setPage('Explore'); }],
+            ['Hair', () => { setFilters({ ...filters, category: 'hair oil' }); setPage('Explore'); }],
+            ['Body', () => { setFilters({ ...filters, category: 'soap' }); setPage('Explore'); }],
+            ['Ingredients', () => setPage('Ingredients')],
+            ['Recommendations', () => setPage('Recommendations')],
+            ['AI Beauty Advisor', () => setPage('AI Advisor')],
+            ['Compare', () => setPage('Compare')],
+            ['Admin', () => setPage('Admin')],
+          ].map(([label, handler]) => (
             <button
-              key={p}
-              className={`nav-btn ${page === p ? 'active' : ''}`}
-              onClick={() => {
-                setStatusMsg('');
-                setPage(p);
-              }}
+              key={label}
+              className={`nav-btn ${page === label || (label === 'Shop All' && page === 'Explore') || (label === 'AI Beauty Advisor' && page === 'AI Advisor') ? 'active' : ''}`}
+              onClick={() => { setStatusMsg(''); handler(); }}
             >
-              {p}
+              {label}
             </button>
           ))}
-        </div>
-      </nav>
+        </nav>
+      </header>
 
       <main className="container">
         {statusMsg && (
-          <div className="card" style={{ marginBottom: '1rem', borderColor: '#C7A568' }}>
+          <div className="card" style={{ marginBottom: '1rem', borderColor: '#E85D8E' }}>
             {statusMsg}
           </div>
         )}
 
         {page === 'Home' && (
           <div>
-            <section className="hero-editorial">
-              <FloatingDoodles />
-              <div style={{ position: 'relative', zIndex: 1 }}>
-                <span className="hero-eyebrow">Ayurvedic Beauty Intelligence</span>
-                <h1>Your Beauty, Naturally Intelligent.</h1>
-                <p>
-                  Discover the world of Ayurvedic beauty with personalised skincare recommendations,
-                  ingredient intelligence and your own AI beauty advisor.
-                </p>
-                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <button className="btn" onClick={() => setPage('Explore')}>
-                    Explore Products
-                  </button>
-                  <button className="btn gold" onClick={() => setPage('Recommendations')}>
-                    Discover Your Beauty Match
-                  </button>
+            <section className="carousel" style={{ background: activeBanner.bg }}>
+              <div className="carousel-slide">
+                <div>
+                  <span className="badge pink">CosmoTech Ayurvedic Beauty</span>
+                  <h1 style={{ fontSize: '2.2rem', margin: '0.5rem 0 0.75rem' }}>{activeBanner.title}</h1>
+                  <p className="muted" style={{ fontSize: '1rem', marginBottom: '1.25rem' }}>{activeBanner.subtitle}</p>
+                  <button className="btn" onClick={() => setPage(activeBanner.target)}>{activeBanner.cta}</button>
                 </div>
+                <img src={activeBanner.img} alt={activeBanner.title} />
               </div>
-              <div className="hero-visual">
-                <img
-                  src="https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&w=700&q=80"
-                  alt="Ayurvedic botanical skincare"
-                />
-                <div style={{ marginTop: '0.75rem', fontWeight: 600, color: '#70466F', fontSize: '0.9rem' }}>
-                  30+ Formulations • 22 Traditional Botanicals • Voice AI Advisor
-                </div>
+              <button className="carousel-arrow left" onClick={() => setSlide((s) => (s - 1 + BANNERS.length) % BANNERS.length)}>‹</button>
+              <button className="carousel-arrow right" onClick={() => setSlide((s) => (s + 1) % BANNERS.length)}>›</button>
+              <div className="carousel-dots">
+                {BANNERS.map((_, i) => (
+                  <button key={i} className={`dot ${slide === i ? 'active' : ''}`} onClick={() => setSlide(i)} />
+                ))}
               </div>
             </section>
 
-            <h2 className="section-title">Explore by Category</h2>
-            <p className="section-sub">Filter our Ayurvedic cosmetic catalogue by daily ritual.</p>
-            <div className="category-pills">
-              {CATEGORIES.map((c) => (
-                <button
+            <div className="section-header">
+              <h2 className="section-title">Shop by Category</h2>
+            </div>
+            <div className="cat-grid">
+              {CATEGORY_TILES.map((c) => (
+                <div
                   key={c.value}
-                  className="cat-pill"
+                  className="cat-tile"
                   onClick={() => {
                     setFilters({ ...filters, category: c.value });
                     setPage('Explore');
                   }}
                 >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-
-            <h2 className="section-title">Featured Ayurvedic Products</h2>
-            <p className="section-sub">Seeded demonstration catalogue with transparent verification statuses.</p>
-            <div className="grid" style={{ marginBottom: '2.5rem' }}>
-              {products.slice(0, 6).map((p) => (
-                <div key={p.product_id} className="card">
-                  <div>
-                    <img
-                      className="product-img"
-                      src={p.image_url || `https://placehold.co/400x300/F1EBDD/193D32?text=${encodeURIComponent(p.category)}`}
-                      alt={p.name}
-                      onError={(e) => {
-                        e.currentTarget.src = 'https://placehold.co/400x300/F1EBDD/193D32?text=Ayurvedic+Care';
-                      }}
-                    />
-                    <span className="badge gold">{p.verification_status}</span>
-                    <span className="badge">{p.category}</span>
-                    <h3 style={{ marginTop: '0.25rem' }}>{p.name}</h3>
-                    <p className="muted">{p.brand} • {p.country}</p>
-                  </div>
-                  <div>
-                    <p style={{ fontWeight: 700, margin: '0.6rem 0' }}>
-                      {p.currency} {p.price} • ★ {p.rating}
-                    </p>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <button className="btn" style={{ flex: 1 }} onClick={() => openProduct(p.product_id)}>
-                        View Details
-                      </button>
-                      <button className="btn secondary" onClick={() => toggleWishlist(p.product_id)}>
-                        {wishlist.includes(p.product_id) ? '♥' : '♡'}
-                      </button>
-                    </div>
-                  </div>
+                  <img src={c.img} alt={c.label} />
+                  <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{c.label}</div>
                 </div>
               ))}
             </div>
 
-            <div className="grid" style={{ marginBottom: '2rem' }}>
-              <div className="card">
-                <h3>How CosmoTech Works</h3>
-                <p className="muted" style={{ marginTop: '0.4rem' }}>
-                  Save your skin preferences, filter verified Ayurvedic cosmetics, and let our TF-IDF + Cosine Similarity engine rank matches transparently.
-                </p>
-              </div>
-              <div className="card">
-                <h3>Meet Your AI Beauty Advisor</h3>
-                <p className="muted" style={{ marginTop: '0.4rem' }}>
-                  Ask about ingredients like Neem or Saffron, compare face oils, or find budget-friendly options using the floating assistant.
-                </p>
-                <button className="btn secondary" style={{ marginTop: '0.75rem' }} onClick={() => setPage('AI Advisor')}>
-                  Open AI Advisor
+            <div className="section-header">
+              <h2 className="section-title">Bestsellers</h2>
+              <button className="cat-pill" onClick={() => setPage('Explore')}>View All →</button>
+            </div>
+            <div className="product-grid">
+              {products.slice(0, 4).map(renderProductCard)}
+            </div>
+
+            <div className="section-header">
+              <h2 className="section-title">Trending in Ayurvedic Beauty</h2>
+            </div>
+            <div className="product-grid">
+              {products.slice(4, 8).map(renderProductCard)}
+            </div>
+
+            <div className="section-header">
+              <h2 className="section-title">Shop by Skin Preference</h2>
+            </div>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '2.25rem' }}>
+              {['Oily Skin', 'Dry Skin', 'Combination Skin', 'Sensitive Skin', 'Normal Skin'].map((skin) => (
+                <button
+                  key={skin}
+                  className="cat-pill"
+                  onClick={() => setPage('Recommendations')}
+                >
+                  {skin}
                 </button>
-              </div>
-              <div className="card">
-                <h3>Why Choose CosmoTech</h3>
-                <p className="muted" style={{ marginTop: '0.4rem' }}>
-                  No medical diagnoses, no fake certifications—just clear traditional cosmetic knowledge and honest product comparisons.
-                </p>
-              </div>
+              ))}
+            </div>
+
+            {recs.length > 0 && (
+              <>
+                <div className="section-header">
+                  <h2 className="section-title">Personalised for You (ML Engine)</h2>
+                  <button className="cat-pill" onClick={() => setPage('Recommendations')}>See All Matches →</button>
+                </div>
+                <div className="product-grid">
+                  {recs.slice(0, 4).map((r) => (
+                    <div key={r.product_id} className="card">
+                      <div>
+                        <span className="badge pink">Match: {r.match_score}%</span>
+                        <div className="muted" style={{ fontSize: '0.78rem' }}>{r.brand}</div>
+                        <h3 style={{ fontSize: '0.98rem', margin: '0.25rem 0' }}>{r.product_name}</h3>
+                        <p className="muted" style={{ fontSize: '0.8rem' }}>{(r.reasons || []).join('; ')}</p>
+                      </div>
+                      <button className="btn" style={{ marginTop: '0.75rem' }} onClick={() => openProduct(r.product_id)}>
+                        View Details
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <div className="card" style={{ background: 'linear-gradient(135deg, #FCE4EC 0%, #E9E0F8 100%)', padding: '1.75rem', textAlign: 'center' }}>
+              <h2 className="section-title">Meet Your AI Beauty Advisor</h2>
+              <p className="muted" style={{ maxWidth: 600, margin: '0.4rem auto 1rem' }}>
+                Ask by text or voice for Ayurvedic ingredient insights, budget-friendly moisturisers, and product comparisons.
+              </p>
+              <button className="btn" style={{ width: 'fit-content', margin: '0 auto' }} onClick={() => setPage('AI Advisor')}>
+                Launch AI Beauty Advisor
+              </button>
             </div>
           </div>
         )}
 
         {page === 'Explore' && (
           <div>
-            <h2 className="section-title">Explore Ayurvedic Cosmetics</h2>
-            <p className="section-sub">Search and filter live from MongoDB.</p>
+            <h2 className="section-title" style={{ marginBottom: '0.75rem' }}>Shop All Ayurvedic Cosmetics</h2>
             <div className="filters">
               <input className="input" placeholder="Search name or ingredient..." value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
               <select className="select" value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
                 <option value="">All Categories</option>
-                {CATEGORIES.map((c) => (
+                {CATEGORY_TILES.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
               </select>
@@ -284,74 +375,58 @@ export default function App() {
               </select>
               <input className="input" type="number" placeholder="Max Price" value={filters.max_price} onChange={(e) => setFilters({ ...filters, max_price: e.target.value })} />
             </div>
-            <div className="grid">
-              {products.map((p) => (
-                <div key={p.product_id} className="card">
-                  <div>
-                    <img
-                      className="product-img"
-                      src={p.image_url || 'https://placehold.co/400x300/F1EBDD/193D32?text=Ayurvedic+Care'}
-                      alt={p.name}
-                      onError={(e) => {
-                        e.currentTarget.src = 'https://placehold.co/400x300/F1EBDD/193D32?text=Ayurvedic+Care';
-                      }}
-                    />
-                    <span className="badge gold">{p.verification_status}</span>
-                    <span className="badge">{p.category}</span>
-                    <h3>{p.name}</h3>
-                    <p className="muted">{p.brand}</p>
-                    <p className="muted" style={{ fontSize: '0.8rem' }}>Ingredients: {(p.ingredient_names || []).join(', ')}</p>
-                  </div>
-                  <div>
-                    <p style={{ fontWeight: 700, margin: '0.5rem 0' }}>{p.currency} {p.price} • ★ {p.rating}</p>
-                    <button className="btn" style={{ width: '100%' }} onClick={() => openProduct(p.product_id)}>View Details</button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <div className="product-grid">{products.map(renderProductCard)}</div>
           </div>
         )}
 
         {page === 'ProductDetail' && selectedProduct && (
-          <div className="card">
-            <button className="btn secondary" onClick={() => setPage('Explore')} style={{ marginBottom: '1rem', width: 'fit-content' }}>← Back to Explore</button>
-            <span className="badge gold">{selectedProduct.verification_status}</span>
-            <span className="badge">{selectedProduct.category}</span>
-            <h2>{selectedProduct.name}</h2>
-            <p className="muted">{selectedProduct.brand} • {selectedProduct.size_value} {selectedProduct.size_unit} • {selectedProduct.country}</p>
-            <p style={{ margin: '0.75rem 0' }}>{selectedProduct.description}</p>
-            <p><strong>Price:</strong> {selectedProduct.currency} {selectedProduct.price}</p>
-            <p><strong>Rating:</strong> ★ {selectedProduct.rating} ({selectedProduct.review_count} reviews)</p>
-            <p><strong>Ingredients:</strong> {(selectedProduct.ingredient_names || []).join(', ')}</p>
-            <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              {selectedProduct.product_url && (
-                <a
-                  className="btn gold"
-                  href={selectedProduct.product_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ textDecoration: 'none', display: 'inline-block' }}
-                >
-                  Buy on Official / Retailer Website ↗
-                </a>
-              )}
+          <div>
+            <button className="btn secondary" onClick={() => setPage('Explore')} style={{ marginBottom: '1rem' }}>← Back to Shop</button>
+            <div className="pdp-grid">
+              <img
+                src={selectedProduct.image_url || 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?auto=format&fit=crop&w=700&q=80'}
+                alt={selectedProduct.name}
+                style={{ width: '100%', height: 340, objectFit: 'cover', borderRadius: 14 }}
+              />
+              <div>
+                <span className="badge pink">{selectedProduct.verification_status}</span>
+                <span className="badge">{selectedProduct.category}</span>
+                <div className="muted" style={{ fontWeight: 600, marginTop: '0.25rem' }}>{selectedProduct.brand}</div>
+                <h2 style={{ fontSize: '1.75rem', margin: '0.25rem 0' }}>{selectedProduct.name}</h2>
+                <p className="muted">{selectedProduct.size_value} {selectedProduct.size_unit} • {selectedProduct.country} • ★ {selectedProduct.rating} ({selectedProduct.review_count} reviews)</p>
+                <h3 style={{ fontSize: '1.4rem', color: '#B83E70', margin: '0.75rem 0' }}>{selectedProduct.currency} {selectedProduct.price}</h3>
+                <p style={{ marginBottom: '0.85rem' }}>{selectedProduct.description}</p>
+                <p style={{ marginBottom: '0.85rem' }}><strong>Ingredients:</strong> {(selectedProduct.ingredient_names || []).join(', ')}</p>
+                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                  {selectedProduct.product_url && (
+                    <a className="btn" href={selectedProduct.product_url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+                      Buy on Official / Retailer Site ↗
+                    </a>
+                  )}
+                  <button className="btn secondary" onClick={() => toggleWishlist(selectedProduct.product_id)}>
+                    {wishlist.includes(selectedProduct.product_id) ? '♥ Saved' : '♡ Save to Wishlist'}
+                  </button>
+                  <button className="btn secondary" onClick={() => { setCompareIds((prev) => [...new Set([...prev.slice(-1), selectedProduct.product_id])]); setPage('Compare'); }}>
+                    Compare
+                  </button>
+                </div>
+                <p className="muted" style={{ marginTop: '0.85rem' }}>Source: {selectedProduct.data_source}</p>
+              </div>
             </div>
-            <p className="muted" style={{ marginTop: '0.75rem' }}>Source: {selectedProduct.data_source}</p>
           </div>
         )}
 
         {page === 'Ingredients' && (
           <div>
-            <h2 className="section-title">Ayurvedic Ingredient Intelligence</h2>
-            <p className="section-sub">Traditional cosmetic uses & caution notes (not medical claims).</p>
+            <h2 className="section-title" style={{ marginBottom: '0.5rem' }}>Ayurvedic Ingredient Intelligence</h2>
             <input className="input" style={{ maxWidth: 360, marginBottom: '1.25rem' }} placeholder="Search ingredient (e.g. Neem, Turmeric)..." value={ingSearch} onChange={(e) => setIngSearch(e.target.value)} />
             <div className="grid">
               {ingredients.map((ing) => (
                 <div key={ing.ingredient_id} className="card">
                   <h3>{ing.name}</h3>
                   <p className="muted">{(ing.alternative_names || []).join(', ')}</p>
-                  <p style={{ margin: '0.45rem 0', fontSize: '0.9rem' }}>{ing.description}</p>
-                  <p style={{ fontSize: '0.85rem' }}><strong>Traditional Uses:</strong> {(ing.traditional_cosmetic_uses || []).join(', ')}</p>
+                  <p style={{ margin: '0.45rem 0', fontSize: '0.88rem' }}>{ing.description}</p>
+                  <p style={{ fontSize: '0.84rem' }}><strong>Traditional Uses:</strong> {(ing.traditional_cosmetic_uses || []).join(', ')}</p>
                   <p className="muted" style={{ marginTop: '0.35rem' }}>Caution: {ing.caution_notes}</p>
                 </div>
               ))}
@@ -362,16 +437,16 @@ export default function App() {
         {page === 'Recommendations' && (
           <div>
             <h2 className="section-title">ML Personalised Recommendations</h2>
-            <p className="section-sub">Powered by TF-IDF + Cosine Similarity + Transparent Weighted Heuristic.</p>
+            <p className="muted" style={{ marginBottom: '1rem' }}>Powered by TF-IDF + Cosine Similarity + Transparent Weighted Heuristic.</p>
             <button className="btn" onClick={runRecommendations} style={{ marginBottom: '1.25rem' }}>Generate Top 5 Recommendations</button>
             <div className="grid">
               {recs.map((r) => (
                 <div key={r.product_id} className="card">
                   <div>
-                    <span className="badge gold">Match: {r.match_score}%</span>
+                    <span className="badge pink">Match: {r.match_score}%</span>
                     <h3>{r.product_name}</h3>
                     <p className="muted">{r.brand} • {r.currency} {r.price}</p>
-                    <p style={{ fontSize: '0.85rem', marginTop: '0.4rem' }}><strong>Why:</strong> {(r.reasons || []).join('; ')}</p>
+                    <p style={{ fontSize: '0.84rem', marginTop: '0.4rem' }}><strong>Why:</strong> {(r.reasons || []).join('; ')}</p>
                   </div>
                   <button className="btn secondary" style={{ marginTop: '0.75rem' }} onClick={() => openProduct(r.product_id)}>View Product</button>
                 </div>
@@ -382,15 +457,14 @@ export default function App() {
 
         {page === 'AI Advisor' && (
           <div>
-            <h2 className="section-title">AI Ayurvedic Beauty Advisor</h2>
-            <p className="section-sub">Connected to your MongoDB catalogue and ML recommendation engine.</p>
+            <h2 className="section-title" style={{ marginBottom: '0.5rem' }}>AI Ayurvedic Beauty Advisor</h2>
             <AdvisorWidget onSelectProduct={openProduct} />
           </div>
         )}
 
         {page === 'Compare' && (
           <div>
-            <h2 className="section-title">Product Comparison</h2>
+            <h2 className="section-title" style={{ marginBottom: '0.75rem' }}>Product Comparison</h2>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
               <input className="input" style={{ maxWidth: 280 }} value={compareIds.join(',')} onChange={(e) => setCompareIds(e.target.value.split(',').map((s) => s.trim()))} />
               <button className="btn" onClick={runCompare}>Compare Products</button>
@@ -435,7 +509,7 @@ export default function App() {
 
         {page === 'Dashboard' && (
           <div>
-            <h2 className="section-title">User Dashboard & Sentiment Analyzer</h2>
+            <h2 className="section-title" style={{ marginBottom: '0.75rem' }}>User Dashboard & Sentiment Analyzer</h2>
             {dashboard && (
               <div className="card" style={{ marginBottom: '1.25rem' }}>
                 <h3>Welcome, {dashboard.profile?.display_name}</h3>
